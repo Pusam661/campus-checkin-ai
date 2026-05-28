@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>三亚学院美景打卡助手（大模型版）</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="view active" id="homeView">
+        <div class="page">
+          <div class="hero">
+            <h1 class="hero-title">三亚学院美景打卡助手</h1>
+            <p class="hero-subtitle">按校园地图推荐落笔广场、书山馆、白鹭溪等适合拍照的打卡点。</p>
+          </div>
+
+          <button class="map-card card reset-button" id="previewMapBtn" type="button">
+            <img class="campus-map" src="./assets/campus-map.jpg" alt="校园地图" />
+            <span class="map-caption">
+              <strong>校园地图</strong>
+              <span class="muted">点击放大查看点位</span>
+            </span>
+          </button>
+
+          <div class="search-bar">
+            <input id="keywordInput" type="search" placeholder="搜索：落笔广场、书山馆、白鹭溪、拍照..." />
+            <button id="clearKeywordBtn" type="button">清空</button>
+          </div>
+
+          <div class="filter-scroll">
+            <div class="filter-row" id="filterRow"></div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="primary-btn" id="randomBtn" type="button">随机推荐一个</button>
+            <button class="ghost-btn" data-nav="checkin" type="button">我要打卡</button>
+          </div>
+
+          <div class="summary">
+            <h2 class="section-title">推荐三亚学院打卡点</h2>
+            <span class="muted" id="spotCount"></span>
+          </div>
+
+          <div id="spotList"></div>
+        </div>
+      </section>
+
+      <section class="view" id="detailView">
+        <div class="page" id="detailPage"></div>
+      </section>
+
+      <section class="view" id="checkinView">
+        <div class="page">
+          <div class="hero">
+            <h1 class="hero-title">记录一次校园打卡</h1>
+            <p class="hero-subtitle">选择地点、上传照片、写一句心情，留下你的校园美景足迹。</p>
+          </div>
+
+          <form class="form card" id="checkinForm">
+            <label class="field-label" for="spotSelect">打卡地点</label>
+            <select class="picker-value" id="spotSelect"></select>
+
+            <label class="field-label" for="photoInput">上传照片</label>
+            <label class="photo-box" for="photoInput">
+              <img id="photoPreview" alt="打卡照片预览" />
+              <span class="photo-placeholder" id="photoPlaceholder">
+                <span class="plus">+</span>
+                <span>添加打卡照片</span>
+              </span>
+            </label>
+            <input class="hidden-file" id="photoInput" type="file" accept="image/*" />
+
+            <label class="field-label" for="noteInput">一句话记录</label>
+            <textarea id="noteInput" maxlength="80" placeholder="例如：湖边日落真的很美！"></textarea>
+
+            <span class="field-label">今日心情</span>
+            <div class="mood-row" id="moodRow"></div>
+
+            <button class="primary-btn submit" type="submit">保存打卡记录</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="view" id="agentView">
+        <div class="chat-page">
+          <div class="messages" id="messages">
+            <div class="hero-card">
+              <h1 class="hero-title">校园美景问答</h1>
+              <p class="hero-subtitle">支持大模型API（豆包/DeepSeek），API密钥安全存储在服务端。</p>
+            </div>
+            <div class="card config-card" id="apiConfigCard">
+              <h3 class="config-title">模型选择</h3>
+              <div class="config-section">
+                <label class="config-label">选择模型</label>
+                <select class="config-select" id="modelSelect">
+                  <option value="local">本地规则（免费）</option>
+                  <option value="doubao">豆包（火山引擎）</option>
+                  <option value="deepseek">DeepSeek</option>
+                </select>
+              </div>
+              <div class="config-note">
+                <span class="muted">🔒 API密钥安全存储在服务端，前端无法访问</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="suggestions">
+            <div class="suggestion-scroll">
+              <div class="suggestion-row" id="suggestionRow"></div>
+            </div>
+          </div>
+
+          <form class="composer" id="chatForm">
+            <textarea class="question-input" id="questionInput" maxlength="160" placeholder="问我：傍晚适合去哪拍？想拍人像怎么选？"></textarea>
+            <button class="send-btn" type="submit">发送</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="view" id="recordsView">
+        <div class="page">
+          <div class="hero">
+            <h1 class="hero-title">我的打卡记录</h1>
+            <p class="hero-subtitle" id="recordsSubtitle"></p>
+          </div>
+          <div id="recordsContent"></div>
+        </div>
+      </section>
+
+      <nav class="tabbar" aria-label="主导航">
+        <button class="tab active" data-nav="home" type="button">推荐</button>
+        <button class="tab" data-nav="checkin" type="button">打卡</button>
+        <button class="tab" data-nav="agent" type="button">问答</button>
+        <button class="tab" data-nav="records" type="button">记录</button>
+      </nav>
+    </main>
+
+    <div class="modal" id="mapModal" aria-hidden="true">
+      <div class="map-tools" aria-label="地图查看工具">
+        <span class="map-hint">滚轮缩放，按住拖动</span>
+        <button id="zoomOutBtn" type="button" aria-label="缩小地图">-</button>
+        <button id="zoomResetBtn" type="button">复位</button>
+        <button id="zoomInBtn" type="button" aria-label="放大地图">+</button>
+      </div>
+      <button class="modal-close" id="closeMapBtn" type="button">关闭</button>
+      <div class="map-viewer" id="mapViewer">
+        <img id="mapZoomImage" src="./assets/campus-map.jpg" alt="校园地图大图" draggable="false" />
+      </div>
+    </div>
+
+    <div class="photo-modal" id="photoModal" aria-hidden="true">
+      <button class="modal-close" id="closePhotoBtn" type="button">关闭</button>
+      <div class="photo-modal-panel">
+        <img id="recordPhotoLarge" alt="打卡照片大图" />
+        <div class="photo-modal-info">
+          <div>
+            <strong id="recordPhotoTitle"></strong>
+            <span id="recordPhotoMeta"></span>
+          </div>
+          <a class="download-btn" id="recordPhotoDownload" href="#" download="campus-checkin-photo.jpg">下载图片</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
